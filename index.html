@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Equipment Checklist</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    background: #0F0F1A;
+    color: #F0F0F5;
+    font-family: -apple-system, 'Helvetica Neue', Arial, sans-serif;
+    max-width: 480px;
+    margin: 0 auto;
+    min-height: 100vh;
+    padding-bottom: 48px;
+  }
+
+  /* HEADER */
+  .header {
+    background: linear-gradient(160deg, #1C1C3A 0%, #0F0F1A 100%);
+    padding: 40px 24px 24px;
+    border-bottom: 1px solid #2A2A4A;
+  }
+  .eyebrow {
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: #6060A0;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .title {
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    margin-bottom: 22px;
+  }
+
+  /* PROGRESS */
+  .progress-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .progress-track {
+    flex: 1;
+    height: 6px;
+    background: #2A2A4A;
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #6366F1, #818CF8);
+    border-radius: 3px;
+    width: 0%;
+    transition: width 0.35s ease, background 0.35s ease;
+  }
+  .progress-fill.done { background: linear-gradient(90deg, #22C55E, #16A34A); }
+  .progress-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #818CF8;
+    min-width: 56px;
+    text-align: right;
+    transition: color 0.3s;
+  }
+  .progress-label.done { color: #22C55E; }
+
+  .all-done-banner {
+    display: none;
+    margin-top: 14px;
+    background: #0D2B1A;
+    border: 1px solid rgba(34,197,94,0.27);
+    border-radius: 10px;
+    padding: 11px 14px;
+    font-size: 14px;
+    color: #22C55E;
+    font-weight: 600;
+    text-align: center;
+  }
+  .all-done-banner.visible { display: block; }
+
+  /* SECTIONS */
+  .sections { padding: 20px 16px 0; }
+
+  .section { margin-bottom: 20px; }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 11px 14px;
+    background: #1A1A30;
+    border-radius: 12px 12px 0 0;
+    border-bottom: 1px solid #2A2A4A;
+  }
+  .section-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .section-emoji { font-size: 18px; }
+  .section-name { font-size: 15px; font-weight: 700; letter-spacing: 0.2px; }
+  .section-badge {
+    font-size: 12px;
+    font-weight: 600;
+    color: #6060A0;
+    background: #1E1E38;
+    padding: 3px 10px;
+    border-radius: 20px;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .section-badge.done { color: #22C55E; background: #0D2B1A; }
+
+  .section-items {
+    background: #14142A;
+    border-radius: 0 0 12px 12px;
+    border: 1px solid #2A2A4A;
+    border-top: none;
+    overflow: hidden;
+  }
+
+  /* ITEMS */
+  .item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 15px 16px;
+    border-bottom: 1px solid #1E1E38;
+    cursor: pointer;
+    background: transparent;
+    transition: background 0.15s;
+    user-select: none;
+  }
+  .item:last-child { border-bottom: none; }
+  .item.checked { background: #0D1A0D; }
+  .item:active { background: #1A1A3A; }
+  .item.checked:active { background: #0A180A; }
+
+  .checkbox {
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+    border: 2px solid #3A3A6A;
+    background: #1A1A30;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.18s;
+  }
+  .item.checked .checkbox {
+    border: none;
+    background: linear-gradient(135deg, #22C55E, #16A34A);
+    box-shadow: 0 0 12px rgba(34,197,94,0.27);
+  }
+  .checkmark {
+    display: none;
+  }
+  .item.checked .checkmark { display: block; }
+
+  .item-text {
+    flex: 1;
+    font-size: 15px;
+    font-weight: 500;
+    color: #D0D0E8;
+    transition: all 0.18s;
+  }
+  .item.checked .item-text {
+    color: #3A6A3A;
+    text-decoration: line-through;
+  }
+  .qty {
+    color: #6366F1;
+    font-weight: 700;
+    font-size: 14px;
+    margin-right: 5px;
+    transition: color 0.18s;
+  }
+  .item.checked .qty { color: #2A5A2A; }
+
+  /* RESET */
+  .reset-btn {
+    display: none;
+    width: 100%;
+    margin-top: 8px;
+    padding: 14px;
+    background: transparent;
+    border: 1px solid #2A2A4A;
+    border-radius: 12px;
+    color: #6060A0;
+    font-size: 14px;
+    cursor: pointer;
+    font-family: inherit;
+    letter-spacing: 0.3px;
+    transition: border-color 0.2s, color 0.2s;
+  }
+  .reset-btn:active { color: #F0F0F5; border-color: #6060A0; }
+  .reset-btn.visible { display: block; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="eyebrow">Pack-Out</div>
+  <div class="title">Equipment Checklist</div>
+  <div class="progress-row">
+    <div class="progress-track"><div class="progress-fill" id="bar"></div></div>
+    <div class="progress-label" id="counter">0/17</div>
+  </div>
+  <div class="all-done-banner" id="banner">Everything packed ✓</div>
+</div>
+
+<div class="sections">
+
+  <div class="section" data-section="speakers">
+    <div class="section-header">
+      <div class="section-left">
+        <span class="section-emoji">🔊</span>
+        <span class="section-name">Speakers &amp; Stands</span>
+      </div>
+      <span class="section-badge" id="badge-speakers">0/3</span>
+    </div>
+    <div class="section-items">
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"><svg class="checkmark" width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2.5 7L5.5 10L11.5 4" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <span class="item-text"><span class="qty">2×</span>Speaker Stands</span>
+      </div>
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"><svg class="checkmark" width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2.5 7L5.5 10L11.5 4" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <span class="item-text"><span class="qty">2×</span>EV Speakers</span>
+      </div>
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"><svg class="checkmark" width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2.5 7L5.5 10L11.5 4" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <span class="item-text"><span class="qty">4×</span>Mackie Thump Go Speakers</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="section" data-section="mic">
+    <div class="section-header">
+      <div class="section-left">
+        <span class="section-emoji">🎙️</span>
+        <span class="section-name">Mic Stands</span>
+      </div>
+      <span class="section-badge" id="badge-mic">0/2</span>
+    </div>
+    <div class="section-items">
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"><svg class="checkmark" width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2.5 7L5.5 10L11.5 4" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <span class="item-text"><span class="qty">2×</span>Mic Stand Tripods with Booms</span>
+      </div>
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"><svg class="checkmark" width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2.5 7L5.5 10L11.5 4" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <span class="item-text"><span class="qty">1×</span>Round Base Mic Stand</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="section" data-section="roadcase">
+    <div class="section-header">
+      <div class="section-left">
+        <span class="section-emoji">📦</span>
+        <span class="section-name">Road Case</span>
+      </div>
+      <span class="section-badge" id="badge-roadcase">0/14</span>
+    </div>
+    <div class="section-items">
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"><svg class="checkmark" width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2.5 7L5.5 10L11.5 4" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <span class="item-text"><span class="qty">1×</span>DM3 with Power Cable</span>
+      </div>
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"><svg class="checkmark" width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2.5 7L5.5 10L11.5 4" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <span class="item-text"><span class="qty">2×</span>SM58 Microphones</span>
+      </div>
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"><svg class="checkmark" width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2.5 7L5.5 10L11.5 4" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <span class="item-text"><span class="qty">1×</span>Wireless SLXD Microphone</span>
+      </div>
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"><svg class="checkmark" width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2.5 7L5.5 10L11.5 4" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <span class="item-text"><span class="qty">1×</span>SLXD Wireless Receiver</span>
+      </div>
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"><svg class="checkmark" width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2.5 7L5.5 10L11.5 4" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <span class="item-text"><span class="qty">1×</span>Stereo Radial DI Box</span>
+      </div>
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"><svg class="checkmark" width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2.5 7L5.5 10L11.5 4" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <span class="item-text"><span class="qty">1×</span>Mono Radial DI Box</span>
+      </div>
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"><svg class="checkmark" width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2.5 7L5.5 10L11.5 4" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <span class="item-text"><span class="qty">1×</span>Table with 4 Legs</span>
+      </div>
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"><svg class="checkmark" width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2.5 7L5.5 10L11.5 4" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <span class="item-text"><span class="qty">1×</span>Roll of Black Gaff</span>
+      </div>
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"><svg class="checkmark" width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2.5 7L5.5 10L11.5 4" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <span class="item-text"><span class="qty">2×</span>25-Foot IEC Cables</span>
+      </div>
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"><svg class="checkmark" width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2.5 7L5.5 10L11.5 4" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <span class="item-text"><span class="qty">2×</span>15-Foot IEC Cables</span>
+      </div>
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"><svg class="checkmark" width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2.5 7L5.5 10L11.5 4" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <span class="item-text">XLR Cable Assortment</span>
+      </div>
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"><svg class="checkmark" width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2.5 7L5.5 10L11.5 4" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <span class="item-text">¼-Inch Cable Assortment</span>
+      </div>
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"><svg class="checkmark" width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2.5 7L5.5 10L11.5 4" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <span class="item-text"><span class="qty">2×</span>Furman Power Strips</span>
+      </div>
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"><svg class="checkmark" width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2.5 7L5.5 10L11.5 4" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <span class="item-text"><span class="qty">2×</span>Black Extension Cables</span>
+      </div>
+    </div>
+  </div>
+
+  <button class="reset-btn" id="resetBtn" onclick="resetAll()">Reset All</button>
+
+</div>
+
+<script>
+  const TOTALS = { speakers: 3, mic: 2, roadcase: 14 };
+  const GRAND_TOTAL = 19;
+
+  function getSection(item) {
+    return item.closest('.section').dataset.section;
+  }
+
+  function updateUI() {
+    const allItems = document.querySelectorAll('.item');
+    let totalChecked = 0;
+    allItems.forEach(i => { if (i.classList.contains('checked')) totalChecked++; });
+
+    // Global progress
+    const pct = Math.round((totalChecked / GRAND_TOTAL) * 100);
+    const bar = document.getElementById('bar');
+    const counter = document.getElementById('counter');
+    const banner = document.getElementById('banner');
+    bar.style.width = pct + '%';
+    const allDone = totalChecked === GRAND_TOTAL;
+    bar.className = 'progress-fill' + (allDone ? ' done' : '');
+    counter.className = 'progress-label' + (allDone ? ' done' : '');
+    counter.textContent = totalChecked + '/' + GRAND_TOTAL + (allDone ? ' ✓' : '');
+    banner.className = 'all-done-banner' + (allDone ? ' visible' : '');
+
+    // Per-section badges
+    Object.keys(TOTALS).forEach(sec => {
+      const secItems = document.querySelectorAll('[data-section="' + sec + '"] .item');
+      let done = 0;
+      secItems.forEach(i => { if (i.classList.contains('checked')) done++; });
+      const badge = document.getElementById('badge-' + sec);
+      const secDone = done === TOTALS[sec];
+      badge.textContent = secDone ? 'Done ✓' : done + '/' + TOTALS[sec];
+      badge.className = 'section-badge' + (secDone ? ' done' : '');
+    });
+
+    // Reset button
+    document.getElementById('resetBtn').className = 'reset-btn' + (totalChecked > 0 ? ' visible' : '');
+  }
+
+  function toggle(el) {
+    el.classList.toggle('checked');
+    updateUI();
+  }
+
+  function resetAll() {
+    document.querySelectorAll('.item.checked').forEach(i => i.classList.remove('checked'));
+    updateUI();
+  }
+</script>
+</body>
+</html>
